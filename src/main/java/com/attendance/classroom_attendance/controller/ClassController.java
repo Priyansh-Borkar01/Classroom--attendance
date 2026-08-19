@@ -6,10 +6,9 @@ import com.attendance.classroom_attendance.service.ClassService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/classes")
@@ -27,4 +26,33 @@ public class ClassController {
 
       return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+    @GetMapping
+    public ResponseEntity<List<ClassResponse>> getAllClass()
+    {
+      List<ClassResponse> response = classService.getAllClasses();
+
+      return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ClassResponse> getClassById(@PathVariable("id") long classId)
+    {
+        ClassResponse response = classService.getClassById(classId);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ClassResponse> updateClass(@PathVariable("id") long classId,@Valid @RequestBody ClassRequest request)
+    {
+        ClassResponse response = classService.updateClass(classId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteClass(@PathVariable("id") long classId)
+    {
+        classService.deleteClass(classId);
+        return ResponseEntity.noContent().build();
+    }
+
 }
