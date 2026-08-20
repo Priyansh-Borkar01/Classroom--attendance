@@ -2,6 +2,7 @@ package com.attendance.classroom_attendance.DTO;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
@@ -10,7 +11,8 @@ import java.time.LocalDate;
 public class AttendanceRequest {
     @NotNull
     private Long classId;
-    @NotBlank
+    @NotBlank(message = "Student name is required")
+    @Size(max = 50, message = "Student name cannot exceed 50 characters")
     private String studentName;
     @NotNull
     private Boolean present;

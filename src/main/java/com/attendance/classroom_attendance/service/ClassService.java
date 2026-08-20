@@ -20,9 +20,14 @@ public class ClassService {
 
     public ClassResponse createClass(ClassRequest request)
     {
+        String studentName = request.getName().trim();
+        String teacherName = request.getTeacher().trim();
+        if (classRepository.existsByNameIgnoreCase(studentName)) {
+            throw new IllegalArgumentException("Class already exists");
+        }
         Class classEntity = new Class();
-        classEntity.setName(request.getName());
-        classEntity.setTeacher(request.getTeacher());
+        classEntity.setName(studentName);
+        classEntity.setTeacher(teacherName);
 
         Class savedClass = classRepository.save(classEntity);
         return convertToResponse(savedClass);
@@ -56,12 +61,23 @@ public class ClassService {
         Class classEntity = classRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Class not found with id: " + id
-                        ));
-        classEntity.setName(request.getName());
-        classEntity.setTeacher(request.getTeacher());
-        Class updateClass = classRepository.save(classEntity);
-        return convertToResponse(updateClass);
+                                "Class not found with id: " + id));
+
+        String className = request.getName().trim();
+        String teacherName = request.getTeacher().trim();
+
+        if (!classEntity.getName().equalsIgnoreCase(className)
+                && classRepository.existsByNameIgnoreCase(className)) {
+
+            throw new IllegalArgumentException("Class already exists");
+        }
+
+        classEntity.setName(className);
+        classEntity.setTeacher(teacherName);
+
+        Class updatedClass = classRepository.save(classEntity);
+
+        return convertToResponse(updatedClass);
     }
     //delete a class
     public void deleteClass(long id)

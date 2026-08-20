@@ -11,3 +11,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# H2 Database
+data/
+*.mv.db
+*.trace.db

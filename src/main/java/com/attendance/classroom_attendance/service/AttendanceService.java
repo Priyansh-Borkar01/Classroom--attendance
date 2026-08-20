@@ -2,6 +2,7 @@ package com.attendance.classroom_attendance.service;
 
 import com.attendance.classroom_attendance.DTO.AttendanceRequest;
 import com.attendance.classroom_attendance.DTO.AttendanceResponse;
+import com.attendance.classroom_attendance.DTO.AttendanceSummaryResponse;
 import com.attendance.classroom_attendance.entity.AttendanceRecord;
 import com.attendance.classroom_attendance.repository.AttendanceRepository;
 import com.attendance.classroom_attendance.repository.ClassRepository;
@@ -9,7 +10,10 @@ import com.attendance.classroom_attendance.entity.Class;
 import com.attendance.classroom_attendance.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class AttendanceService{
@@ -22,26 +26,35 @@ public class AttendanceService{
 
     // create Attendance
     public AttendanceResponse createAttendance(AttendanceRequest request) {
-
-        if(attendanceRepository.existsByClassIdAndStudentNameAndDate(request.getClassId(), request.getStudentName(), request.getDate())){
-            throw new IllegalArgumentException(
-                    "Attendance already exists for this student on this date"
-            );
-        }
-        classRepository.findById(request.getClassId())
+        Class classEntity = classRepository.findById(request.getClassId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Class not found with id: " + request.getClassId()
-                        ));
+                                "Class not found with id: " + request.getClassId()));
+
+        String studentName = request.getStudentName().trim();
+
+        if (request.getDate().isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException(
+                    "Attendance date cannot be in the future");
+        }
+
+        if (attendanceRepository.existsByClassIdAndStudentNameIgnoreCaseAndDate(
+                request.getClassId(),
+                studentName,
+                request.getDate())) {
+
+            throw new IllegalArgumentException(
+                    "Attendance already exists for this student on this date");
+        }
+
         AttendanceRecord attendance = new AttendanceRecord();
 
-        attendance.setClassId(request.getClassId());
-        attendance.setStudentName(request.getStudentName());
+        attendance.setClassId(classEntity.getId());
+        attendance.setStudentName(studentName);
         attendance.setPresent(request.getPresent());
         attendance.setDate(request.getDate());
 
-        AttendanceRecord savedAttendance =
-                attendanceRepository.save(attendance);
+        AttendanceRecord savedAttendance = attendanceRepository.save(attendance);
 
         return convertToResponse(savedAttendance);
     }
@@ -68,15 +81,43 @@ public class AttendanceService{
 
         AttendanceRecord attendance = attendanceRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Attendance not found with id: " + id));
+                        new ResourceNotFoundException(
+                                "Attendance not found with id: " + id));
+
+        classRepository.findById(request.getClassId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Class not found with id: " + request.getClassId()));
+
+        String studentName = request.getStudentName().trim();
+
+        if (request.getDate().isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException(
+                    "Attendance date cannot be in the future");
+        }
+
+        boolean duplicate =
+                attendanceRepository.existsByClassIdAndStudentNameIgnoreCaseAndDate(
+                        request.getClassId(),
+                        studentName,
+                        request.getDate());
+
+        boolean sameRecord =
+                attendance.getClassId().equals(request.getClassId()) &&
+                        attendance.getStudentName().equalsIgnoreCase(studentName) &&
+                        attendance.getDate().equals(request.getDate());
+
+        if (duplicate && !sameRecord) {
+            throw new IllegalArgumentException(
+                    "Attendance already exists for this student on this date");
+        }
 
         attendance.setClassId(request.getClassId());
-        attendance.setStudentName(request.getStudentName());
+        attendance.setStudentName(studentName);
         attendance.setPresent(request.getPresent());
         attendance.setDate(request.getDate());
 
-        AttendanceRecord updatedAttendance =
-                attendanceRepository.save(attendance);
+        AttendanceRecord updatedAttendance = attendanceRepository.save(attendance);
 
         return convertToResponse(updatedAttendance);
     }
@@ -91,6 +132,50 @@ public class AttendanceService{
                                 ));
 
         attendanceRepository.delete(attendance);
+    }
+
+
+    // attendanceSummary
+    public List<AttendanceSummaryResponse> getAttendanceSummary(Long classId) {
+
+        List<AttendanceRecord> records =
+                attendanceRepository.findByClassId(classId);
+
+        Map<String, List<AttendanceRecord>> studentRecords =
+                records.stream()
+                        .collect(Collectors.groupingBy(
+                                AttendanceRecord::getStudentName
+                        ));
+
+        return studentRecords.entrySet()
+                .stream()
+                .map(entry -> {
+
+                    String studentName = entry.getKey();
+                    List<AttendanceRecord> studentAttendance = entry.getValue();
+
+                    long totalClasses = studentAttendance.size();
+
+                    long presentClasses = studentAttendance.stream()
+                            .filter(record -> record.getPresent())
+                            .count();
+
+                    double attendancePercentage =
+                            totalClasses == 0
+                                    ? 0
+                                    : Math.round(((presentClasses * 100.0) / totalClasses) * 100.0) / 100.0;
+
+                    boolean defaulter = attendancePercentage < 75;
+
+                    return new AttendanceSummaryResponse(
+                            studentName,
+                            totalClasses,
+                            presentClasses,
+                            attendancePercentage,
+                            defaulter
+                    );
+                })
+                .toList();
     }
     //DTO
     private AttendanceResponse convertToResponse(AttendanceRecord attendance) {

@@ -2,6 +2,7 @@ package com.attendance.classroom_attendance.controller;
 
 import com.attendance.classroom_attendance.DTO.AttendanceRequest;
 import com.attendance.classroom_attendance.DTO.AttendanceResponse;
+import com.attendance.classroom_attendance.DTO.AttendanceSummaryResponse;
 import com.attendance.classroom_attendance.service.AttendanceService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,15 +40,6 @@ public class AttendanceController {
         );
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<AttendanceResponse> getAttendanceById(
-            @PathVariable Long id) {
-
-        return ResponseEntity.ok(
-                attendanceService.getAttendanceById(id)
-        );
-    }
-
     @GetMapping("/class/{classId}")
     public ResponseEntity<List<AttendanceResponse>> getAttendanceByClass(
             @PathVariable Long classId) {
@@ -57,6 +49,26 @@ public class AttendanceController {
         );
     }
 
+    @GetMapping("/class/{classId}/summary")
+    public ResponseEntity<List<AttendanceSummaryResponse>> getAttendanceSummary(
+            @PathVariable Long classId) {
+
+        return ResponseEntity.ok(
+                attendanceService.getAttendanceSummary(classId)
+        );
+    }
+
+
+
+
+    @GetMapping("/{id}")
+    public ResponseEntity<AttendanceResponse> getAttendanceById(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                attendanceService.getAttendanceById(id)
+        );
+    }
     @PutMapping("/{id}")
     public ResponseEntity<AttendanceResponse> updateAttendance(@PathVariable Long id, @Valid @RequestBody AttendanceRequest request)
     {

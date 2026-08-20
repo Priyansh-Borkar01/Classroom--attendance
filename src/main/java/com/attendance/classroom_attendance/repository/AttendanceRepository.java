@@ -9,5 +9,5 @@ import java.util.List;
 public interface AttendanceRepository extends JpaRepository<AttendanceRecord,Long> {
     List<AttendanceRecord> findByClassId(Long classId);
 
-    boolean existsByClassIdAndStudentNameAndDate(Long classId, String studentName, LocalDate date);
+    boolean existsByClassIdAndStudentNameIgnoreCaseAndDate(Long classId, String studentName, LocalDate date);
 }
